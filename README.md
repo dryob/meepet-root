@@ -1,6 +1,6 @@
 # MeePet のブートローダー解除・root 取得ガイド
 
-MeePet で Magisk 31.1 を導入し、通常起動後の `adb shell` から root を使えるようにする手順です。3台で `su -c id` の `uid=0` と SELinux `Enforcing` を確認しています。実機の結果と未検証事項は[検証記録](docs/validation.md)にまとめています。
+MeePet で Magisk 31.1 を導入し、通常起動後の `adb shell` から root を使えるようにする手順です。3台で `su -c id` の `uid=0` と SELinux `Enforcing` を確認しています。実機の結果と未検証事項は[検証記録](https://github.com/dryob/meepet-root/blob/main/docs/validation.md)にまとめています。
 
 Android の boot image、MTK の DA、パーティションバックアップを扱える端末所有者・管理者向けです。一括実行できるスクリプトではありません。
 
@@ -30,14 +30,14 @@ Android の boot image、MTK の DA、パーティションバックアップを
 
 ## 読む順序
 
-初回は[手順書](docs/rooting.md)を通読し、停止条件と復旧の限界を確認してください。
+初回は[手順書](https://github.com/dryob/meepet-root/blob/main/docs/rooting.md)を通読し、停止条件と復旧の限界を確認してください。
 
-- [準備から root 成功まで](docs/rooting.md)：ツールの固定、個体別バックアップ、解除、消去、Magisk、Shell 許可
-- [トラブルシューティング](docs/troubleshooting.md)：症状別の対処と避ける操作
-- [検証記録](docs/validation.md)：3台の結果、証拠の範囲、新しい個体の確認表
+- [準備から root 成功まで](https://github.com/dryob/meepet-root/blob/main/docs/rooting.md)：ツールの固定、個体別バックアップ、解除、消去、Magisk、Shell 許可
+- [トラブルシューティング](https://github.com/dryob/meepet-root/blob/main/docs/troubleshooting.md)：症状別の対処と避ける操作
+- [検証記録](https://github.com/dryob/meepet-root/blob/main/docs/validation.md)：3台の結果、証拠の範囲、新しい個体の確認表
 
 ## 公開内容とライセンス
 
 このリポジトリは文書のみです。個体の識別情報、ローカル環境の情報、未加工の実機ログ、OEM APK、ファームウェア、stock／パッチ適用済みイメージは含めません。ツールは手順書の公式リンクから取得してください。
 
-文書は [CC BY 4.0](LICENSE) で提供します。上流のツール、APK、ファームウェアの権利や再配布条件はそれぞれの権利者・ライセンスに従います。この文書のライセンスは、それらの再配布を許可するものではありません。
+文書は [CC BY 4.0](https://github.com/dryob/meepet-root/blob/main/LICENSE) で提供します。上流のツール、APK、ファームウェアの権利や再配布条件はそれぞれの権利者・ライセンスに従います。この文書のライセンスは、それらの再配布を許可するものではありません。

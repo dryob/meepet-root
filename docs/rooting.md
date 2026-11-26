@@ -1,6 +1,6 @@
 # MeePet の解除から root 成功まで
 
-同じ端末の stock イメージを保存し、変更するパーティションを限定して Shell root を取得します。[検証記録](validation.md)の成功例を基にした手順です。例示コマンドをつなげて一括実行しないでください。文書化した一部の確認処理は、実機で同じコマンド列を再実行していません。
+同じ端末の stock イメージを保存し、変更するパーティションを限定して Shell root を取得します。[検証記録](https://github.com/dryob/meepet-root/blob/main/docs/validation.md)の成功例を基にした手順です。例示コマンドをつなげて一括実行しないでください。文書化した一部の確認処理は、実機で同じコマンド列を再実行していません。
 
 ## 1. 準備と個体の確認
 
@@ -463,7 +463,7 @@ cmp "$CANDIDATE" "$READBACK"
 
 終了コード 0、正しい容量、候補との一致を確認します。1台目には raw boot と候補のハッシュ一致、uid0、Magisk 31.1、Enforcing の文字記録があります。ただし、公開資料に raw image や取得コマンドの完全な履歴は含まれません。
 
-[検証表](validation.md#checklist)に実測を記入し、通常起動・Shell 許可・uid0・Enforcing がそろえば、本ガイドの root 取得は完了です。
+[検証表](https://github.com/dryob/meepet-root/blob/main/docs/validation.md#checklist)に実測を記入し、通常起動・Shell 許可・uid0・Enforcing がそろえば、本ガイドの root 取得は完了です。
 
 <a id="rollback"></a>
 ## 12. stock boot への書き戻し候補（未検証）
@@ -489,4 +489,4 @@ cmp "$CANDIDATE" "$READBACK"
 | LockTask | Android のアプリ切り替えなどを制限する状態 |
 | Shell | ADB の操作に使う UID 2000。本手順ではこの対象だけに root を許可します |
 
-問題が起きたら[トラブルシューティング](troubleshooting.md)を確認し、最後の成功段階と未完了項目を所有者・作業責任者へ報告してください。
+問題が起きたら[トラブルシューティング](https://github.com/dryob/meepet-root/blob/main/docs/troubleshooting.md)を確認し、最後の成功段階と未完了項目を所有者・作業責任者へ報告してください。

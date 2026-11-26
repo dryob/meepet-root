@@ -2,7 +2,7 @@
 
 問題が起きたら、最後に成功した段階、画面、物理 USB ポート、ツールの終了コード、実際のログを非公開で保存します。タイムアウトはホスト側の待機終了であり、端末の処理中止や復旧を意味しません。このページは追加の書き込み・消去を許可するものではありません。
 
-[手順書](rooting.md)／[検証記録](validation.md)に戻る。
+[手順書](https://github.com/dryob/meepet-root/blob/main/docs/rooting.md)／[検証記録](https://github.com/dryob/meepet-root/blob/main/docs/validation.md)に戻る。
 
 ## 電源・モード・USB
 
@@ -50,4 +50,4 @@
 
 所有者・作業責任者へ「実施段階、実際のエラー、最後に確認できた端末状態、未完了の検証」を報告します。root 成功と書かず、停止した段階を残してください。
 
-同じ個体の stock boot 書き戻しは[未検証の復旧候補](rooting.md#rollback)です。再ロック、seccfg 原本の自動書き戻し、別パーティションの書き込み、追加消去で補おうとしません。
+同じ個体の stock boot 書き戻しは[未検証の復旧候補](https://github.com/dryob/meepet-root/blob/main/docs/rooting.md#rollback)です。再ロック、seccfg 原本の自動書き戻し、別パーティションの書き込み、追加消去で補おうとしません。
