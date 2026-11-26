@@ -1,0 +1,37 @@
+# 文書だけを許可します。公開前にファイル一覧も確認してください。
+/*
+!/README.md
+!/.gitignore
+!/LICENSE
+!/docs/
+/docs/*
+!/docs/rooting.md
+!/docs/troubleshooting.md
+!/docs/validation.md
+
+# 個体のイメージ・工具のバイナリ・非公開の証拠を含めません。
+**/*.img
+**/*.bin
+**/*.apk
+**/*.apks
+**/*.xapk
+**/*.elf
+**/*.so
+**/*.zip
+**/*.tar
+**/*.gz
+**/*.xz
+**/*.log
+**/*.xml
+**/*.json
+**/*.png
+**/*.jpg
+**/*.pem
+**/*.key
+**/adbkey*
+**/.state
+**/.env*
+**/rooting-evidence-index.md
+**/backups/
+**/evidence/
+**/__pycache__/
