@@ -84,7 +84,7 @@ DA の `reset` 後は、USB が消えることがあります。現場で USB �
 
 1台目・2台目は解除と消去を別 session で実施しました。バックアップをホストで確認してから書き込みに進めるため、本ガイドでは分割フローを基本にします。各 session が終了してから、現場で抜き差し・同じ個体の確認を行い、新しいディレクトリで次の client を起動します。既存の DA 接続に別の invocation を追加しません。
 
-3台目の一括フローは[第6節](#oneshot)に記載します。解除と消去を実行するのは、分割・一括のいずれか一方だけです。
+3台目の一括フローを基に、消去の前に確認を挟む例を[第6節](#oneshot)に記載します。分割・一括のいずれか一方だけを実行します。
 
 ## 3. 個体別の stock バックアップ
 
@@ -152,21 +152,35 @@ sha256sum "$UNLOCK/seccfg-before.img" "$UNLOCK/seccfg-after.img"
 
 `multi` は途中の subcommand が失敗しても続行する可能性があります。前後の read は証拠であり、同じ session 内で書き込みを止める事前チェックにはなりません。ログと実際の読み戻しを確認してください。
 
-3台の V4 seccfg では、lock flag が 1 → 3 に変わり、差分は offset 12 と 28–59 の計33 bytes でした。以下は、その観測結果を確認するホスト側の例です。新しい検査用コードであり、元の操作ログの再掲ではありません。
+3台の V4 seccfg では、lock flag が 1 → 3 に変わり、差分は offset 12 と 28–59 の計33 bytes でした。以下は、その観測結果を確認するホスト側の関数です。元の操作ログの再掲ではありません。第6節でも同じ関数を使います。
 
 ```bash
-python3 - "$UNLOCK/seccfg-before.img" "$UNLOCK/seccfg-after.img" <<'PY'
+check_seccfg() {
+  python3 - "$1/seccfg-before.img" "$1/seccfg-after.img" <<'PY'
 from pathlib import Path
 import struct, sys
+
 before, after = (Path(p).read_bytes() for p in sys.argv[1:])
-assert len(before) == len(after) and len(before) >= 512, 'size mismatch'
-assert struct.unpack_from('<I', before, 12)[0] == 1, 'unexpected before flag'
-assert struct.unpack_from('<I', after, 12)[0] == 3, 'unexpected after flag'
-diff = [i for i, (a, b) in enumerate(zip(before, after)) if a != b]
-assert diff == [12] + list(range(28, 60)), 'unexpected byte differences'
-assert before[512:] == after[512:], 'unexpected trailing changes'
+if len(before) != len(after) or len(before) < 512:
+    sys.exit('size mismatch')
+if struct.unpack_from('<I', before, 12)[0] != 1:
+    sys.exit('unexpected before flag')
+if struct.unpack_from('<I', after, 12)[0] != 3:
+    sys.exit('unexpected after flag')
+if before[512:] != after[512:]:
+    sys.exit('unexpected trailing changes')
+diff = [i for i, (a, b) in enumerate(zip(before[:512], after[:512])) if a != b]
+if diff != [12] + list(range(28, 60)):
+    sys.exit('unexpected byte differences')
 print('PASS: flag 1 -> 3; 33 changed bytes')
 PY
+}
+```
+
+分割フローでは同じ Bash で次を実行します。Python の最適化が有効でも、すべての検査を通った場合だけ `PASS` を表示します。
+
+```bash
+check_seccfg "$UNLOCK" || exit 1
 ```
 
 形式・差分・認証結果が異なる場合は停止します。bytes を手で変更したり、他の個体の seccfg を書いたりしません。確認した after 原本とハッシュも別に保存します。永続記録の変更だけでは完了せず、後の通常起動で bootloader が解除を受け入れたことを確認します。
@@ -205,21 +219,47 @@ cmp "$WIPE/seccfg-before.img" "$WIPE/seccfg-after.img" || exit 1
 3パーティションそれぞれの format 成功と、初期設定画面・実際のデータ状態・stock Android の通常起動を確認します。format 応答は、消去した全内容を読み戻した証拠ではありません。原事例の GPT にない `md_udc` は追加しません。
 
 <a id="oneshot"></a>
-## 6. 代替：1回の multi session で解除と消去を行う
+## 6. 代替：一括フローでも消去の前に確認する
 
-3台目では、client を先に起動し、別ターミナルの `adb reboot` で接続しました。1回の `multi` で GPT と原本を読み、解除・読み戻し・消去・reset を実施しています。以下は、その順序を変数化した例で、原ログそのものではありません。
+3台目では1回の `multi` で読み取りから消去まで実施しました。ただし、途中の失敗を `multi` が無視すると、Bash の `set -e` でも同じ呼び出し内の消去を止められません。以下の例では読み戻しと reset で一度終了し、検証後に別の session で消去します。この構成は実機で再実行していません。
+
+**同じ session で取得するバックアップは、解除前には検証できません。** 所有者がこの制約と解除を了承した場合に限ります。第4節の `check_seccfg` の関数定義だけを同じ Bash に読み込みます。各 session の接続は第2節に従います。
+
+入力待ちになったら別のターミナルで `run.log` を開き、GPT、各読み取り、解除、reset の成功を個別に確認します。第3〜5節と同じ基準でバックアップのサイズ・構造・ハッシュと別の場所への保存、消去対象3つの offset／size を確認します。USB 再接続後に同じ個体を確認し、消去の承認を別途得た場合だけ `WIPE` と入力します。失敗や不明点があれば何も入力せず Enter で終了します。
 
 ```bash
-ONESHOT="$WORKDIR/$UNIT/oneshot-$(date +%Y%m%d-%H%M%S)"
-mkdir -m 700 "$ONESHOT" && cd "$ONESHOT" || exit 1
-timeout 420 sudo -n "$PY" "$MTK_REPO/mtk.py" --skipwdt --loglevel info multi "printgpt;r boot $ONESHOT/boot.img;r recovery $ONESHOT/recovery.img;r lk $ONESHOT/lk.img;r lk2 $ONESHOT/lk2.img;r vbmeta $ONESHOT/vbmeta.img;r seccfg $ONESHOT/seccfg-before.img;da seccfg unlock;r seccfg $ONESHOT/seccfg-after.img;e userdata,metadata,cache;reset" > "$ONESHOT/run.log" 2>&1
-RC=$?
-printf 'oneshot_exit=%s\n' "$RC"
+(
+  set -eu
+  trap 'printf "oneshot_exit=%s\n" "$?"' EXIT
+  declare -F check_seccfg >/dev/null
+  ONESHOT="$WORKDIR/$UNIT/oneshot-$(date +%Y%m%d-%H%M%S)"
+  mkdir -m 700 "$ONESHOT"
+  cd "$ONESHOT"
+  printf 'BACKUP=%s\n' "$ONESHOT"
+  timeout 420 sudo -n "$PY" "$MTK_REPO/mtk.py" --skipwdt --loglevel info multi "printgpt;r boot $ONESHOT/boot.img;r recovery $ONESHOT/recovery.img;r lk $ONESHOT/lk.img;r lk2 $ONESHOT/lk2.img;r vbmeta $ONESHOT/vbmeta.img;r seccfg $ONESHOT/seccfg-before.img;da seccfg unlock;r seccfg $ONESHOT/seccfg-after.img;reset" > run.log 2>&1
+  uid=$(id -u)
+  gid=$(id -g)
+  sudo -n chown -R "$uid:$gid" "$ONESHOT"
+  images=(boot.img recovery.img lk.img lk2.img vbmeta.img seccfg-before.img seccfg-after.img)
+  for file in run.log "${images[@]}"; do
+    [[ -s "$file" ]] || { printf '%s がないか空です\n' "$file" >&2; exit 1; }
+  done
+  sha256sum "${images[@]}" > SHA256SUMS
+  check_seccfg "$ONESHOT"
+
+  IFS= read -r -p '全ログ・バックアップ・個体を確認し、消去の承認を得た場合だけ WIPE と入力：' answer
+  [[ "$answer" == WIPE ]] || exit 1
+  sha256sum -c SHA256SUMS
+  WIPE="$ONESHOT/wipe"
+  mkdir -m 700 "$WIPE"
+  cd "$WIPE"
+  timeout 420 sudo -n "$PY" "$MTK_REPO/mtk.py" --skipwdt --loglevel info multi "e userdata,metadata,cache;r seccfg $WIPE/seccfg-after.img;reset" > run.log 2>&1
+  sudo -n chown -R "$uid:$gid" "$WIPE"
+  cmp "$ONESHOT/seccfg-after.img" "$WIPE/seccfg-after.img"
+)
 ```
 
-reset が1回減る一方で、**この session で取得するバックアップを、書き込み前にホストで検証して停止条件にすることはできません。** 所有者が解除・消去の両方とこの制約を了承した場合の代替です。保守的に進めるなら分割フローを使います。
-
-終了後はファイル所有権を確認し、バックアップのサイズ・構造・ハッシュ、seccfg の V4 1 → 3／33 bytes、消去結果を第3〜5節と同じ基準で検証します。以降の `BACKUP` はこの個体の保存先、`STOCK_BOOT` はその `boot.img` を指すように設定します。第4・5節を重ねて実行しません。
+終了後は `wipe/run.log` と実際の消去結果を第5節と同じ基準で確認します。以降の `BACKUP` は表示された保存先、`STOCK_BOOT` はその `boot.img` を指すように設定します。第4・5節を重ねて実行しません。
 
 ## 7. 初回起動後に ADB と管理画面を使えるようにする
 
